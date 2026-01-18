@@ -4,6 +4,7 @@ Script para extrair dependencias de `Gemfile.lock` e `Dockerfile` a partir de um
 - `bash`
 - `git`
 - `jq`
+- `python3` (para analise de riscos com OSV)
 
 Observacao: o script faz fetch shallow (`git fetch --depth 1`) do ref informado.
 
@@ -36,6 +37,45 @@ O script gera um CSV com nome `deps_YYYYmmdd_HHMMSS.csv` no diretorio informado 
 - `arquivo` (Dockerfile ou Gemfile.lock)
 - `nome_dependencia`
 - `versao_dependencia`
+
+## Analise de riscos (OSV)
+Para priorizar dependencias por risco de vulnerabilidade, use o script `analyze_risks.py`.
+Ele consulta o OSV (Open Source Vulnerabilities) e classifica a severidade em
+`critical`, `high`, `medium`, `low` ou `none`, com base no CVSS.
+
+Mapa de severidade (CVSS base score):
+- critical: >= 9.0
+- high: >= 7.0
+- medium: >= 4.0
+- low: > 0.0
+- none: 0.0
+
+Exemplo:
+```bash
+python3 analyze_risks.py out/deps_20260118_132350.csv --summary
+```
+
+Para Dockerfile, informe o ecosystem do sistema:
+```bash
+python3 analyze_risks.py out/deps_20260118_132350.csv --docker-ecosystem Debian
+```
+
+Para sobrescrever o mapeamento por arquivo:
+```bash
+python3 analyze_risks.py out/deps_20260118_132350.csv --ecosystem-map ecosystems.json
+```
+
+Exemplo de `ecosystems.json`:
+```json
+{
+  "Gemfile.lock": "RubyGems",
+  "Dockerfile": "Debian"
+}
+```
+
+Notas:
+- O script precisa de acesso a rede para chamar o OSV.
+- Versoes `undefined` ou ecosystem desconhecido ficam com `analysis_status` apropriado.
 
 ## Exemplo pratico
 1. Crie o arquivo `repos.json`:
